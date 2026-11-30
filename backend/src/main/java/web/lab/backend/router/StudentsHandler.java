@@ -10,6 +10,8 @@ import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
@@ -31,6 +33,9 @@ public class StudentsHandler {
 
     @Inject
     private StudentService studentService;
+
+    @Inject
+    private JsonWebToken jwt;
 
     @GET
     @Path("")
@@ -69,8 +74,9 @@ public class StudentsHandler {
     @APIResponse(responseCode = "201", description = "Студент создан", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = StudentResponse.class)))
     public Response createNew(@NotNull @Valid CreateStudentDTO studentInfo) {
         log.info("Получен HTTP-запрос POST на создание нового студента.");
+        long actorId = Long.parseLong(jwt.getSubject());
         return Response.status(Response.Status.CREATED)
-                .entity(studentService.createNew(studentInfo))
+                .entity(studentService.createNew(studentInfo, actorId))
                 .build();
     }
 
@@ -80,7 +86,8 @@ public class StudentsHandler {
     @APIResponse(responseCode = "204", description = "Студент удалён")
     public Response deleteById(@PathParam("id") Long id) {
         log.info("Получен HTTP-запрос DELETE на удаление студента с ID: {}", id);
-        studentService.deleteById(id);
+        long actorId = Long.parseLong(jwt.getSubject());
+        studentService.deleteById(id, actorId);
         return Response.noContent().build();
     }
 
@@ -91,7 +98,8 @@ public class StudentsHandler {
     @Produces(MediaType.APPLICATION_JSON)
     public StudentResponse patchById(@PathParam("id") Long id, @NotNull @Valid StudentPatchDTO patchInfo) {
         log.info("Получен HTTP-запрос PATCH на частичное обновление данных студента с ID: {}", id);
-        return studentService.patchById(id, patchInfo);
+        long actorId = Long.parseLong(jwt.getSubject());
+        return studentService.patchById(id, patchInfo, actorId);
     }
 
 }

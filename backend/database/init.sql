@@ -1,4 +1,5 @@
 CREATE TYPE user_role AS ENUM ('USER', 'ADMIN');
+CREATE TYPE student_action AS ENUM ('CREATED', 'UPDATED', 'DELETED');
 
 CREATE TABLE students
 (
@@ -57,4 +58,18 @@ CREATE TABLE refresh_tokens
 
     token_hash VARCHAR(255) NOT NULL UNIQUE,
     expires_at TIMESTAMPTZ  NOT NULL
+);
+
+
+
+CREATE TABLE IF NOT EXISTS student_outbox
+(
+    event_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    action       student_action NOT NULL,
+    student_id BIGINT NOT NULL CHECK (student_id > 0),
+    actor_id   BIGINT NOT NULL CHECK (actor_id > 0),
+    
+    occurred_at  TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    delivered_at TIMESTAMPTZ
 );

@@ -12,7 +12,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     const responseCookies = import.meta.server ? useResponseHeader('set-cookie') : undefined;
 
     const client = $fetch.create({
-        baseURL: config.public.apiBaseUrl,
+        baseURL: import.meta.server ? config.javaApiBaseUrl : config.public.apiBaseUrl,
         headers: headers,
         retry: 0,
 

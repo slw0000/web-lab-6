@@ -9,18 +9,27 @@ import jakarta.inject.Inject;
 import web.lab.backend.dto.response.StudentResponse;
 import web.lab.backend.dto.response.StudentsPage;
 import web.lab.backend.dto.students.*;
+import web.lab.backend.repository.StudentOutboxRepository;
 import web.lab.backend.repository.StudentRepository;
+import jooq.generated.enums.StudentAction;
+import jakarta.enterprise.event.Event;
+import web.lab.backend.service.StudentOutboxTrigger.OutboxReady;
 
 import java.util.List;
 
-
 @ApplicationScoped
 public class StudentService {
-    
+
     private static final Logger log = LoggerFactory.getLogger(StudentService.class);
 
     @Inject
     StudentRepository studentRepository;
+
+    @Inject
+    private StudentOutboxRepository studentOutboxRepository;
+
+    @Inject
+    private Event<OutboxReady> outboxReady;
 
     private <T> List<T> listOrNull(T value) {
         return value == null ? null : List.of(value);
@@ -41,10 +50,8 @@ public class StudentService {
                 getFilter.getSortBy(),
                 getFilter.getOrder(),
                 getFilter.getPage(),
-                getFilter.getLimit()
-        );
+                getFilter.getLimit());
     }
-
 
     public StudentsPage getAll(QueryFilterDTO filterParams) {
         log.info("Бизнес-логика: Запрос на получение списка студентов с фильтрами.");
@@ -55,8 +62,7 @@ public class StudentService {
 
         if (filterParams.limit() != null) {
             totalPages = (int) Math.ceil(
-                    (double) studentsCount / filterParams.limit()
-            );
+                    (double) studentsCount / filterParams.limit());
         }
 
         return new StudentsPage(
@@ -65,10 +71,8 @@ public class StudentService {
                 totalPages,
                 filterParams.page(),
                 filterParams.limit(),
-                students
-        );
+                students);
     }
-
 
     public StudentResponse getById(Long id) {
         log.info("Бизнес-логика: Поиск студента по ID: {}", id);
@@ -76,38 +80,41 @@ public class StudentService {
         return new StudentResponse(
                 String.format("Student with id=%d", id),
                 id,
-                studentInfo
-        );
+                studentInfo);
     }
 
-    public StudentResponse createNew(CreateStudentDTO createInfo) {
+    @Transactional
+    public StudentResponse createNew(CreateStudentDTO createInfo, long actorId) {
         log.info("Бизнес-логика: Создание нового студента.");
         StudentInfoDTO studentInfo = studentRepository.createStudent(createInfo);
+        studentOutboxRepository.add(StudentAction.CREATED, studentInfo.id(), actorId);
+        outboxReady.fire(new OutboxReady());
         return new StudentResponse(
                 "Student was added succesfully",
                 studentInfo.id(),
-                studentInfo
-        );
+                studentInfo);
     }
-
-
-    public void deleteById(Long id) {
-        log.info("Бизнес-логика: Удаление студента с ID: {}", id);
-        studentRepository.deleteStudent(id);
-    }
-
 
     @Transactional
-    public StudentResponse patchById(Long id, StudentPatchDTO patchInfo) {
+    public void deleteById(Long id, Long actorId) {
+        log.info("Бизнес-логика: Удаление студента с ID: {}", id);
+
+        studentRepository.deleteStudent(id);
+        studentOutboxRepository.add(StudentAction.DELETED, id, actorId);
+        outboxReady.fire(new OutboxReady());
+    }
+
+    @Transactional
+    public StudentResponse patchById(Long id, StudentPatchDTO patchInfo, Long actorId) {
         log.info("Бизнес-логика: Частичное обновление данных студента с ID: {}", id);
         studentRepository.editStudent(id, patchInfo);
         StudentInfoDTO studentInfo = studentRepository.getStudentById(id);
+        studentOutboxRepository.add(StudentAction.UPDATED, id, actorId);
+        outboxReady.fire(new OutboxReady());
         return new StudentResponse(
                 String.format("Student with id=%d", id),
                 id,
-                studentInfo
-        );
+                studentInfo);
     }
-
 
 }
