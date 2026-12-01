@@ -1,5 +1,5 @@
 import express from "express";
-import studentEventsRouter from "./routes/studentEvents.js";
+import { createStudentEventsRouter } from "./routes/studentEvents.js";
 import studentJournalRouter from "./routes/studentJournal.js";
 import { createServer } from "node:http";
 import { attachWebSocket } from "./websocket/server.js";
@@ -8,18 +8,18 @@ import { errorHandler } from "./middleware/errorHandler.js";
 const app = express();
 const port = 3001;
 
+const server = createServer(app);
+const publishStudentEvent = attachWebSocket(server);
+
 app.get("/realtime/api/health", (_req, res) => {
     res.json({ status: "ok" });
 });
 
-app.use("/internal", studentEventsRouter);
+app.use("/internal", createStudentEventsRouter(publishStudentEvent));
 app.use("/realtime/api", studentJournalRouter);
 
 app.use(errorHandler);
 
-const server = app.listen(port, "0.0.0.0", (error) => {
-    if (error) throw error;
+server.listen(port, "0.0.0.0", () => {
     console.log(`Node backend listening on port ${port}`);
 });
-
-attachWebSocket(server);

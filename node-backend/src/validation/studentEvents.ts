@@ -1,27 +1,31 @@
+import type { StudentEvent } from "../types/StudentEvent.js";
+
 const idTemplate = /^[1-9]\d*$/;
-const studentActions = new Set(["CREATED", "UPDATED", "DELETED"]);
 
 function isId(value: unknown): value is string {
     return typeof value === "string" && idTemplate.test(value);
 }
 
-export default function checkEvent(
-    eventId: unknown,
-    action: unknown,
-    studentId: unknown,
-    actorId: unknown,
-    occurredAt: unknown,
-): boolean {
+export function parseStudentEvent(body: unknown): StudentEvent | null {
+    if (typeof body !== "object" || body === null) return null;
+
+    const { eventId, action, studentId, actorId, occurredAt } = body as Record<
+        string,
+        unknown
+    >;
+
     if (
         !isId(eventId) ||
         !isId(studentId) ||
         !isId(actorId) ||
-        typeof action !== "string" ||
-        !studentActions.has(action) ||
+        (action !== "CREATED" &&
+            action !== "UPDATED" &&
+            action !== "DELETED") ||
         typeof occurredAt !== "string" ||
         !Number.isFinite(Date.parse(occurredAt))
     ) {
-        return false;
+        return null;
     }
-    return true;
+
+    return { eventId, action, studentId, actorId, occurredAt };
 }

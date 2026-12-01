@@ -1,27 +1,24 @@
 import express from "express";
-import checkEvent from "../validation/studentEvents.js";
 import { HttpError } from "../errors/HttpError.js";
+import { parseStudentEvent } from "../validation/studentEvents.js";
+import type { StudentEvent } from "../types/StudentEvent.js";
 
-const router = express.Router();
+export function createStudentEventsRouter(
+    publish: (event: StudentEvent) => void,
+) {
+    const router = express.Router();
 
-router.post("/student-events", express.json({ limit: "4kb" }), (req, res) => {
-    const body: unknown = req.body;
+    router.post(
+        "/student-events",
+        express.json({ limit: "4kb" }),
+        (req, res) => {
+            const event = parseStudentEvent(req.body);
+            if (!event) throw new HttpError(400, "Invalid student event");
 
-    if (typeof body !== "object" || body === null) {
-        throw new HttpError(400, "Invalid student event");
-    }
+            publish(event);
+            return res.status(204).end();
+        },
+    );
 
-    const { eventId, action, studentId, actorId, occurredAt } = body as Record<
-        string,
-        unknown
-    >;
-
-    if (!checkEvent(eventId, action, studentId, actorId, occurredAt)) {
-        throw new HttpError(400, "Invalid student event");
-    }
-
-    console.log("Received student event", eventId, action);
-    return res.status(204).end();
-});
-
-export default router;
+    return router;
+}
