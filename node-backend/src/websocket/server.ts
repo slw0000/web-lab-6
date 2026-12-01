@@ -1,14 +1,15 @@
 import type { Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
-import { getAdminToken } from "./auth.js";
+import type { StudentImportSnapshot } from "../services/studentImport.js";
 import type { StudentEvent } from "../types/StudentEvent.js";
+import { getAdminSession, type AdminSocketSession } from "./auth.js";
 import { heartbeat } from "./heartbeat.js";
 
-export function attachWebSocket(server: Server): (event: StudentEvent) => void {
+export function attachWebSocket(server: Server) {
     const allowedOrigin =
         process.env.WS_ALLOWED_ORIGIN ?? "http://localhost:2000";
 
-    const subscribers = new Map<WebSocket, number>();
+    const subscribers = new Map<WebSocket, AdminSocketSession>();
     const wss = new WebSocketServer({
         server,
         path: "/ws",
@@ -30,23 +31,44 @@ export function attachWebSocket(server: Server): (event: StudentEvent) => void {
 
     heartbeat(wss);
 
-    return (event) => {
-        const message = JSON.stringify({ type: "student.changed", event });
+    function send(message: string, adminId?: number): void {
+        const now = Date.now();
 
-        for (const [socket, expiresAt] of subscribers) {
+        for (const [socket, session] of subscribers) {
             if (
                 socket.readyState === WebSocket.OPEN &&
-                expiresAt > Date.now()
+                session.expiresAt > now &&
+                (adminId === undefined || session.adminId === adminId)
             ) {
                 socket.send(message);
             }
         }
+    }
+
+    return {
+        publishStudentEvent(event: StudentEvent): void {
+            send(JSON.stringify({ type: "student.changed", event }));
+        },
+
+        publishImportUpdate(adminId: number, job: StudentImportSnapshot): void {
+            if (
+                job.status !== "awaiting_decision" ||
+                job.currentErrors.length === 0
+            ) {
+                return;
+            }
+
+            send(
+                JSON.stringify({ type: "student-import.updated", job }),
+                adminId,
+            );
+        },
     };
 }
 
 function handleConnection(
     socket: WebSocket,
-    subscribers: Map<WebSocket, number>,
+    subscribers: Map<WebSocket, AdminSocketSession>,
 ): void {
     const authTimer = setTimeout(() => {
         socket.close(1008, "Authentication timeout");
@@ -62,25 +84,25 @@ function handleConnection(
 
     socket.once("message", async (data, isBinary) => {
         try {
-            const expiresAt = isBinary
+            const session = isBinary
                 ? null
-                : await getAdminToken(data.toString());
+                : await getAdminSession(data.toString());
 
             if (socket.readyState !== WebSocket.OPEN) return;
 
             clearTimeout(authTimer);
 
-            if (expiresAt === null || expiresAt <= Date.now()) {
+            if (session === null || session.expiresAt <= Date.now()) {
                 socket.close(1008, "Admin access required");
                 return;
             }
 
             expiryTimer = setTimeout(() => {
                 socket.close(1008, "Token expired");
-            }, expiresAt - Date.now());
+            }, session.expiresAt - Date.now());
 
             socket.send(JSON.stringify({ type: "auth.ok" }));
-            subscribers.set(socket, expiresAt);
+            subscribers.set(socket, session);
         } catch {
             if (socket.readyState === WebSocket.OPEN) {
                 socket.close(1011, "Authentication service unavailable");

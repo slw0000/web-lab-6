@@ -1,21 +1,22 @@
-import { getJavaJson } from "../clients/javaApi.js";
+import { jwtDecode } from "jwt-decode";
+import { getJavaAdminId } from "../clients/javaApi.js";
 import { HttpError } from "../errors/HttpError.js";
 import { parseAuthToken } from "../validation/wsAuth.js";
 
-import { jwtDecode } from "jwt-decode";
+export interface AdminSocketSession {
+    adminId: number;
+    expiresAt: number;
+}
 
-export async function getAdminToken(message: string): Promise<number | null> {
+export async function getAdminSession(
+    message: string,
+): Promise<AdminSocketSession | null> {
     const token = parseAuthToken(message);
     if (token === null) return null;
 
-    let user: unknown;
-
+    let adminId: number;
     try {
-        user = await getJavaJson(
-            "auth/me",
-            `Bearer ${token}`,
-            new URLSearchParams(),
-        );
+        adminId = await getJavaAdminId(`Bearer ${token}`);
     } catch (error) {
         if (
             error instanceof HttpError &&
@@ -26,21 +27,11 @@ export async function getAdminToken(message: string): Promise<number | null> {
         throw error;
     }
 
-    if (
-        typeof user !== "object" ||
-        user === null ||
-        !("role" in user) ||
-        user.role !== "ADMIN"
-    ) {
-        return null;
-    }
-
     try {
         const { exp } = jwtDecode(token);
+        if (typeof exp !== "number" || !Number.isFinite(exp)) return null;
 
-        return typeof exp === "number" && Number.isFinite(exp)
-            ? exp * 1000
-            : null;
+        return { adminId, expiresAt: exp * 1000 };
     } catch {
         return null;
     }
