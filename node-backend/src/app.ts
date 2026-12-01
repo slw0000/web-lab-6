@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { attachWebSocket } from "./websocket/server.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { createStudentImportsRouter } from "./routes/studentImports.js";
+import studentExportsRouter from "./routes/studentExport.js";
 
 const app = express();
 const port = 3001;
@@ -19,6 +20,7 @@ app.get("/realtime/api/health", (_req, res) => {
 app.use("/internal", createStudentEventsRouter(publishStudentEvent));
 app.use("/realtime/api", studentJournalRouter);
 app.use("/realtime/api", createStudentImportsRouter(publishImportUpdate));
+app.use("/realtime/api", studentExportsRouter);
 
 app.use(errorHandler);
 

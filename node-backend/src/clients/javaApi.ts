@@ -153,3 +153,41 @@ export async function getJavaAdminId(authorization: string): Promise<number> {
 
     return user.id;
 }
+
+export async function getStudentExportPage(
+    after: string,
+    authorization: string,
+    signal?: AbortSignal,
+): Promise<{ students: unknown[]; nextAfter: string | null }> {
+    const url = new URL("internal/student-exports", javaApi);
+    url.search = new URLSearchParams({ after, limit: "1000" }).toString();
+
+    const timeout = AbortSignal.timeout(10000);
+    const result = await requestJavaJson(url, authorization, {
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+
+    if (
+        typeof result !== "object" ||
+        result === null ||
+        !("students" in result) ||
+        !Array.isArray(result.students) ||
+        !("nextAfter" in result)
+    ) {
+        throw new HttpError(502, "Invalid student export page from Java");
+    }
+
+    const { students, nextAfter } = result;
+
+    if (
+        nextAfter !== null &&
+        (typeof nextAfter !== "string" ||
+            !/^[1-9]\d*$/.test(nextAfter) ||
+            BigInt(nextAfter) <= BigInt(after) ||
+            students.length === 0)
+    ) {
+        throw new HttpError(502, "Invalid student export cursor from Java");
+    }
+
+    return { students, nextAfter };
+}

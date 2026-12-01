@@ -112,6 +112,18 @@ public class StudentRepository {
                 .fetchSet(STUDENTS.ISU_ID);
     }
 
+    public List<StudentInfoDTO> findForExport(long after, int limit) {
+        return dsl.select(
+                STUDENTS.ID, STUDENTS.NAME, STUDENTS.SURNAME, STUDENTS.PATRONYMIC,
+                STUDENTS.STUDENT_GROUP, STUDENTS.ISU_ID, STUDENTS.DORMITORY_NUMBER,
+                STUDENTS.ROOM, STUDENTS.MOVE_IN_DATE, STUDENTS.FOREIGNER, STUDENTS.NOTES)
+                .from(STUDENTS)
+                .where(STUDENTS.ID.gt(after))
+                .orderBy(STUDENTS.ID.asc())
+                .limit(limit)
+                .fetch(Records.mapping(StudentInfoDTO::new));
+    }
+
     public List<StudentInfoDTO> getAllStudents(QueryFilterDTO filterParams) {
         Condition filterCondition = buildConditions(filterParams);
         SortField<?> sortField = buildSortField(filterParams);
