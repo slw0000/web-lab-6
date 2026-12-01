@@ -1,7 +1,7 @@
 import { useUserStore } from '~/stores/user';
 import { formatApiError } from '~/api/errors';
 import { createFetchError, FetchError } from 'ofetch';
-import type { $Fetch, FetchOptions } from 'ofetch';
+import type { $Fetch, FetchOptions, MappedResponseType, ResponseType } from 'ofetch';
 import type { AccessTokenResponse } from '~/types/auth';
 
 export default defineNuxtPlugin((nuxtApp) => {
@@ -66,7 +66,10 @@ export default defineNuxtPlugin((nuxtApp) => {
         return refreshPromise;
     }
 
-    async function api<T>(path: string, options: FetchOptions<'json'> = {}): Promise<T> {
+    async function api<T, R extends ResponseType = 'json'>(
+        path: string,
+        options: FetchOptions<R> = {},
+    ): Promise<MappedResponseType<R, T>> {
         const publicRequest = [
             '/auth/login',
             '/auth/register',
@@ -76,7 +79,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         const previousToken = userStore.accessToken;
 
         try {
-            return await client<T>(path, options);
+            return await client<T, R>(path, options);
         } catch (error: unknown) {
             if (!(error instanceof FetchError) || error.status !== 401 || publicRequest) {
                 throw error;
@@ -97,7 +100,7 @@ export default defineNuxtPlugin((nuxtApp) => {
                 }
             }
 
-            return client<T>(path, options);
+            return client<T, R>(path, options);
         }
     }
 

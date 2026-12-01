@@ -6,6 +6,7 @@ import type { User } from '~/types/auth';
 export default defineNuxtPlugin((nuxtApp) => {
     const userStore = useUserStore();
     const events = new Subject<unknown>();
+    const importUpdates = new Subject<string>();
     const ready = new Subject<void>();
 
     const url = new URL('/ws', window.location.href);
@@ -47,6 +48,16 @@ export default defineNuxtPlugin((nuxtApp) => {
                         ready.next();
                     } else if (message.type === 'student.changed' && 'event' in message) {
                         events.next(message.event);
+                    } else if (message.type === 'student-import.updated' && 'job' in message) {
+                        const job = message.job;
+                        if (
+                            typeof job === 'object' &&
+                            job !== null &&
+                            'jobId' in job &&
+                            typeof job.jobId === 'string'
+                        ) {
+                            importUpdates.next(job.jobId);
+                        }
                     }
                 };
 
@@ -84,6 +95,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         provide: {
             studentEvents$: events.asObservable(),
             studentSocketReady$: ready.asObservable(),
+            studentImportUpdates$: importUpdates.asObservable(),
         },
     };
 });
