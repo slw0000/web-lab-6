@@ -4,4 +4,6 @@ export type StudentEvent = {
     studentId: string;
     actorId: string;
     occurredAt: string;
+    actorUsername: string | null;
+    studentIsuId: string | null;
 };

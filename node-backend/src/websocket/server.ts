@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { getAdminToken } from "./auth.js";
 import type { StudentEvent } from "../types/StudentEvent.js";
+import { heartbeat } from "./heartbeat.js";
 
 export function attachWebSocket(server: Server): (event: StudentEvent) => void {
     const allowedOrigin =
@@ -26,6 +27,8 @@ export function attachWebSocket(server: Server): (event: StudentEvent) => void {
 
         handleConnection(socket, subscribers);
     });
+
+    heartbeat(wss);
 
     return (event) => {
         const message = JSON.stringify({ type: "student.changed", event });

@@ -219,13 +219,17 @@ public class StudentRepository {
         }
     }
 
-    public void deleteStudent(Long id) {
-        int result = dsl.deleteFrom(STUDENTS)
+    public String deleteStudent(Long id) {
+        var deleted = dsl.deleteFrom(STUDENTS)
                 .where(STUDENTS.ID.eq(id))
-                .execute();
-        if (result < 1) {
+                .returningResult(STUDENTS.ISU_ID)
+                .fetchOne();
+
+        if (deleted == null) {
             throw new NotFoundException("Student with id=" + id + " was not found");
         }
+
+        return deleted.value1();
     }
 
     public void editStudent(Long id, StudentPatchDTO patchInfo) {

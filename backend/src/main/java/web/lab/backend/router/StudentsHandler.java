@@ -75,8 +75,9 @@ public class StudentsHandler {
     public Response createNew(@NotNull @Valid CreateStudentDTO studentInfo) {
         log.info("Получен HTTP-запрос POST на создание нового студента.");
         long actorId = Long.parseLong(jwt.getSubject());
+        String actorUsername = jwt.getClaim("upn");
         return Response.status(Response.Status.CREATED)
-                .entity(studentService.createNew(studentInfo, actorId))
+                .entity(studentService.createNew(studentInfo, actorId, actorUsername))
                 .build();
     }
 
@@ -87,7 +88,8 @@ public class StudentsHandler {
     public Response deleteById(@PathParam("id") Long id) {
         log.info("Получен HTTP-запрос DELETE на удаление студента с ID: {}", id);
         long actorId = Long.parseLong(jwt.getSubject());
-        studentService.deleteById(id, actorId);
+        String actorUsername = jwt.getClaim("upn");
+        studentService.deleteById(id, actorId, actorUsername);
         return Response.noContent().build();
     }
 
@@ -99,7 +101,8 @@ public class StudentsHandler {
     public StudentResponse patchById(@PathParam("id") Long id, @NotNull @Valid StudentPatchDTO patchInfo) {
         log.info("Получен HTTP-запрос PATCH на частичное обновление данных студента с ID: {}", id);
         long actorId = Long.parseLong(jwt.getSubject());
-        return studentService.patchById(id, patchInfo, actorId);
+        String actorUsername = jwt.getClaim("upn");
+        return studentService.patchById(id, patchInfo, actorId, actorUsername);
     }
 
 }

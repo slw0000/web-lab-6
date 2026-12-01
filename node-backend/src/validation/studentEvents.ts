@@ -9,10 +9,15 @@ function isId(value: unknown): value is string {
 export function parseStudentEvent(body: unknown): StudentEvent | null {
     if (typeof body !== "object" || body === null) return null;
 
-    const { eventId, action, studentId, actorId, occurredAt } = body as Record<
-        string,
-        unknown
-    >;
+    const {
+        eventId,
+        action,
+        studentId,
+        actorId,
+        occurredAt,
+        actorUsername = null,
+        studentIsuId = null,
+    } = body as Record<string, unknown>;
 
     if (
         !isId(eventId) ||
@@ -21,11 +26,21 @@ export function parseStudentEvent(body: unknown): StudentEvent | null {
         (action !== "CREATED" &&
             action !== "UPDATED" &&
             action !== "DELETED") ||
+        (actorUsername !== null && typeof actorUsername !== "string") ||
+        (studentIsuId !== null && typeof studentIsuId !== "string") ||
         typeof occurredAt !== "string" ||
         !Number.isFinite(Date.parse(occurredAt))
     ) {
         return null;
     }
 
-    return { eventId, action, studentId, actorId, occurredAt };
+    return {
+        eventId,
+        action,
+        studentId,
+        actorId,
+        occurredAt,
+        actorUsername,
+        studentIsuId,
+    };
 }

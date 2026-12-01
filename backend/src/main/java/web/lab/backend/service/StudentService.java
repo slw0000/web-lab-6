@@ -84,10 +84,11 @@ public class StudentService {
     }
 
     @Transactional
-    public StudentResponse createNew(CreateStudentDTO createInfo, long actorId) {
+    public StudentResponse createNew(CreateStudentDTO createInfo, long actorId, String actorUsername) {
         log.info("Бизнес-логика: Создание нового студента.");
         StudentInfoDTO studentInfo = studentRepository.createStudent(createInfo);
-        studentOutboxRepository.add(StudentAction.CREATED, studentInfo.id(), actorId);
+        studentOutboxRepository.add(
+                StudentAction.CREATED, studentInfo.id(), actorId, actorUsername, studentInfo.isuId());
         outboxReady.fire(new OutboxReady());
         return new StudentResponse(
                 "Student was added succesfully",
@@ -96,20 +97,22 @@ public class StudentService {
     }
 
     @Transactional
-    public void deleteById(Long id, Long actorId) {
+    public void deleteById(Long id, Long actorId, String actorUsername) {
         log.info("Бизнес-логика: Удаление студента с ID: {}", id);
 
-        studentRepository.deleteStudent(id);
-        studentOutboxRepository.add(StudentAction.DELETED, id, actorId);
+        String studentIsuId = studentRepository.deleteStudent(id);
+        studentOutboxRepository.add(
+                StudentAction.DELETED, id, actorId, actorUsername, studentIsuId);
         outboxReady.fire(new OutboxReady());
     }
 
     @Transactional
-    public StudentResponse patchById(Long id, StudentPatchDTO patchInfo, Long actorId) {
+    public StudentResponse patchById(Long id, StudentPatchDTO patchInfo, Long actorId, String actorUsername) {
         log.info("Бизнес-логика: Частичное обновление данных студента с ID: {}", id);
         studentRepository.editStudent(id, patchInfo);
         StudentInfoDTO studentInfo = studentRepository.getStudentById(id);
-        studentOutboxRepository.add(StudentAction.UPDATED, id, actorId);
+        studentOutboxRepository.add(
+                StudentAction.UPDATED, id, actorId, actorUsername, studentInfo.isuId());
         outboxReady.fire(new OutboxReady());
         return new StudentResponse(
                 String.format("Student with id=%d", id),

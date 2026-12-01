@@ -71,5 +71,8 @@ CREATE TABLE IF NOT EXISTS student_outbox
     actor_id   BIGINT NOT NULL CHECK (actor_id > 0),
     
     occurred_at  TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    delivered_at TIMESTAMPTZ
+    delivered_at   TIMESTAMPTZ,
+    
+    actor_username VARCHAR(50),
+    student_isu_id VARCHAR(6)
 );

@@ -17,11 +17,18 @@ public class StudentOutboxRepository {
     @Inject
     private DSLContext dsl;
 
-    public void add(StudentAction action, long studentId, long actorId) {
+    public void add(
+            StudentAction action,
+            long studentId,
+            long actorId,
+            String actorUsername,
+            String studentIsuId) {
         dsl.insertInto(STUDENT_OUTBOX)
                 .set(STUDENT_OUTBOX.ACTION, action)
                 .set(STUDENT_OUTBOX.STUDENT_ID, studentId)
                 .set(STUDENT_OUTBOX.ACTOR_ID, actorId)
+                .set(STUDENT_OUTBOX.ACTOR_USERNAME, actorUsername)
+                .set(STUDENT_OUTBOX.STUDENT_ISU_ID, studentIsuId)
                 .execute();
     }
 
