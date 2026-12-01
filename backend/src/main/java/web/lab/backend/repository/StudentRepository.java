@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @ApplicationScoped
 public class StudentRepository {
@@ -99,6 +100,16 @@ public class StudentRepository {
         return dsl.fetchCount(
                 dsl.selectFrom(STUDENTS)
                         .where(filterCondition));
+    }
+
+    public Set<String> findExistingIsuIds(Set<String> isuIds) {
+        if (isuIds.isEmpty())
+            return Set.of();
+
+        return dsl.select(STUDENTS.ISU_ID)
+                .from(STUDENTS)
+                .where(STUDENTS.ISU_ID.in(isuIds))
+                .fetchSet(STUDENTS.ISU_ID);
     }
 
     public List<StudentInfoDTO> getAllStudents(QueryFilterDTO filterParams) {

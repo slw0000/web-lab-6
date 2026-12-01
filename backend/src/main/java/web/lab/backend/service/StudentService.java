@@ -3,7 +3,6 @@ package web.lab.backend.service;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import web.lab.backend.dto.response.StudentResponse;
@@ -14,7 +13,10 @@ import web.lab.backend.repository.StudentRepository;
 import jooq.generated.enums.StudentAction;
 import jakarta.enterprise.event.Event;
 import web.lab.backend.service.StudentOutboxTrigger.OutboxReady;
-
+import jakarta.ws.rs.ClientErrorException;
+import web.lab.backend.dto.realtime.StudentImportError;
+import web.lab.backend.dto.realtime.StudentImportRequest;
+import web.lab.backend.exception.StudentImportRejectedException;
 import java.util.List;
 
 @ApplicationScoped
@@ -53,6 +55,35 @@ public class StudentService {
                 getFilter.getLimit());
     }
 
+    @Transactional
+    public int createBatch(
+            List<StudentImportRequest.Row> rows, long actorId, String actorUsername) {
+        for (var row : rows) {
+            try {
+                createWithOutbox(row.student(), actorId, actorUsername);
+            } catch (ClientErrorException exception) {
+                if (exception.getResponse().getStatus() != 409) {
+                    throw exception;
+                }
+
+                throw new StudentImportRejectedException(List.of(new StudentImportError(
+                        row.line(), "isuId", "ISU_TAKEN",
+                        "ИСУ уже занят: " + row.student().isuId())));
+            }
+        }
+
+        outboxReady.fire(new OutboxReady());
+        return rows.size();
+    }
+
+    private StudentInfoDTO createWithOutbox(
+            CreateStudentDTO createInfo, long actorId, String actorUsername) {
+        StudentInfoDTO student = studentRepository.createStudent(createInfo);
+        studentOutboxRepository.add(
+                StudentAction.CREATED, student.id(), actorId, actorUsername, student.isuId());
+        return student;
+    }
+
     public StudentsPage getAll(QueryFilterDTO filterParams) {
         log.info("Бизнес-логика: Запрос на получение списка студентов с фильтрами.");
         List<StudentInfoDTO> students = studentRepository.getAllStudents(filterParams);
@@ -86,9 +117,7 @@ public class StudentService {
     @Transactional
     public StudentResponse createNew(CreateStudentDTO createInfo, long actorId, String actorUsername) {
         log.info("Бизнес-логика: Создание нового студента.");
-        StudentInfoDTO studentInfo = studentRepository.createStudent(createInfo);
-        studentOutboxRepository.add(
-                StudentAction.CREATED, studentInfo.id(), actorId, actorUsername, studentInfo.isuId());
+        StudentInfoDTO studentInfo = createWithOutbox(createInfo, actorId, actorUsername);
         outboxReady.fire(new OutboxReady());
         return new StudentResponse(
                 "Student was added succesfully",
