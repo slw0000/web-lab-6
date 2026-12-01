@@ -1,12 +1,13 @@
 import { computed, onUnmounted, onMounted, ref, watch } from 'vue';
 import { useUserStore } from '~/stores/user';
 import type { StudentFiltersParams } from '~/types/filterParams';
-import { EMPTY, catchError, defer, exhaustMap } from 'rxjs';
+import { EMPTY, catchError, defer, exhaustMap, tap } from 'rxjs';
 import type { Subscription } from 'rxjs';
 import { createStudentRefreshStream } from '~/streams/studentRefresh';
 import type { StudentsPage } from '~/types/student';
 
 export function useStudentsList() {
+    const nuxtApp = useNuxtApp();
     const config = useRuntimeConfig();
     const userStore = useUserStore();
     const { getStudents, deleteStudent, clearStudentCache } = useStudentApi();
@@ -68,6 +69,7 @@ export function useStudentsList() {
                 Boolean(data.value) &&
                 !isLoading.value &&
                 !isDeleting.value,
+            nuxtApp.$studentEvents$.pipe(tap(() => clearStudentCache())),
         )
             .pipe(
                 exhaustMap(() => {
