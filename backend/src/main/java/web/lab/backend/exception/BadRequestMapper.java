@@ -1,7 +1,6 @@
 package web.lab.backend.exception;
 
 import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
@@ -17,8 +16,7 @@ public class BadRequestMapper implements ExceptionMapper<BadRequestException> {
     public Response toResponse(BadRequestException exception) {
         var error = new ErrorResponse(
                 exception.getMessage(),
-                List.of()
-        );
+                List.of());
         return Response.status(400)
                 .type(MediaType.APPLICATION_JSON)
                 .entity(error)

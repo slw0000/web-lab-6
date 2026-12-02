@@ -28,7 +28,6 @@ import java.util.Date;
 import java.util.HexFormat;
 import java.util.Map;
 
-
 @ApplicationScoped
 public class SecurityService {
 
@@ -42,7 +41,6 @@ public class SecurityService {
 
     private Algorithm jwtAlgorithm;
     private final SecureRandom secureRandom = new SecureRandom();
-
 
     @PostConstruct
     void init() {
@@ -71,14 +69,9 @@ public class SecurityService {
                 "Pbkdf2PasswordHash.Algorithm", "PBKDF2WithHmacSHA256",
                 "Pbkdf2PasswordHash.Iterations", "600000",
                 "Pbkdf2PasswordHash.SaltSizeBytes", "16",
-                "Pbkdf2PasswordHash.KeySizeBytes", "32"
-        ));
+                "Pbkdf2PasswordHash.KeySizeBytes", "32"));
 
     }
-
-
-
-
 
     public String generateAccessToken(UserDTO user) {
         Instant now = Instant.now();
@@ -89,7 +82,7 @@ public class SecurityService {
                         user.id().toString())
                 .withClaim("upn", user.username())
                 .withArrayClaim("groups",
-                        new String[]{user.userRole().name()})
+                        new String[] { user.userRole().name() })
                 .withIssuedAt(Date.from(now))
                 .withExpiresAt(Date.from(now.plus(15, ChronoUnit.MINUTES)))
                 .sign(jwtAlgorithm);
@@ -122,9 +115,6 @@ public class SecurityService {
         return passwordHash.verify(rawPassword.toCharArray(), storedHash);
     }
 
-
-
-
     public UserResponse registerUser(RegisterRequest request) {
         String hashedPassword = hashPassword(request.password());
         UserDTO newUser = userRepository.createUser(request.username(), request.email(), hashedPassword, UserRole.USER);
@@ -133,7 +123,8 @@ public class SecurityService {
     }
 
     public TokenPairResponse loginUser(LoginRequest request) {
-        UserDTO user = userRepository.findUserByUsername(request.username()).orElseThrow(() -> new ClientErrorException("Неверный логин или пароль", Response.Status.UNAUTHORIZED));
+        UserDTO user = userRepository.findUserByUsername(request.username())
+                .orElseThrow(() -> new ClientErrorException("Неверный логин или пароль", Response.Status.UNAUTHORIZED));
 
         if (!passwordMatches(request.password(), user.hashedPassword())) {
             throw new ClientErrorException("Неверный логин или пароль", Response.Status.UNAUTHORIZED);
@@ -142,7 +133,8 @@ public class SecurityService {
         String accessToken = generateAccessToken(user);
         String refreshToken = generateRefreshToken();
 
-        refreshTokenRepository.createRefreshToken(user.id(), hashRefreshToken(refreshToken), OffsetDateTime.now(ZoneOffset.UTC).plusDays(7));
+        refreshTokenRepository.createRefreshToken(user.id(), hashRefreshToken(refreshToken),
+                OffsetDateTime.now(ZoneOffset.UTC).plusDays(7));
 
         return new TokenPairResponse(accessToken, refreshToken);
     }
@@ -151,14 +143,17 @@ public class SecurityService {
     public TokenPairResponse refreshTokens(String token) {
         String oldTokenHash = hashRefreshToken(token);
 
-        Long userId = refreshTokenRepository.deleteByHash(oldTokenHash).orElseThrow(() -> new ClientErrorException("Refresh-токен недействителен или срок его действия истёк", Response.Status.UNAUTHORIZED));
+        Long userId = refreshTokenRepository.deleteByHash(oldTokenHash)
+                .orElseThrow(() -> new ClientErrorException("Refresh-токен недействителен или срок его действия истёк",
+                        Response.Status.UNAUTHORIZED));
 
         UserDTO user = userRepository.findUserById(userId);
 
         String accessToken = generateAccessToken(user);
         String refreshToken = generateRefreshToken();
 
-        refreshTokenRepository.createRefreshToken(userId, hashRefreshToken(refreshToken), OffsetDateTime.now(ZoneOffset.UTC).plusDays(7));
+        refreshTokenRepository.createRefreshToken(userId, hashRefreshToken(refreshToken),
+                OffsetDateTime.now(ZoneOffset.UTC).plusDays(7));
 
         return new TokenPairResponse(accessToken, refreshToken);
     }
@@ -169,7 +164,6 @@ public class SecurityService {
         refreshTokenRepository.deleteByHash(oldTokenHash);
     }
 
-
     public UserResponse getCurrentUser(Long id) {
         UserDTO user = userRepository.findUserById(id);
 
@@ -177,8 +171,7 @@ public class SecurityService {
                 user.id(),
                 user.username(),
                 user.email(),
-                user.userRole()
-        );
+                user.userRole());
     }
 
 }

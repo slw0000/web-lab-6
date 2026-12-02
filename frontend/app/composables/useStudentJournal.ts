@@ -3,6 +3,7 @@ import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue';
 import type { StudentJournalEntry } from '~/types/studentRealtime';
 
 const pageSize = 20;
+const numTemplate = /^[1-9]\d*$/;
 
 function nextCursor(page: StudentJournalEntry[]): string | null {
     if (page.length !== pageSize) return null;
@@ -15,7 +16,7 @@ function isJournalEntry(value: unknown): value is StudentJournalEntry {
     const entry = value as Partial<StudentJournalEntry>;
     return (
         typeof entry.eventId === 'string' &&
-        /^[1-9]\d*$/.test(entry.eventId) &&
+        numTemplate.test(entry.eventId) &&
         ['CREATED', 'UPDATED', 'DELETED'].includes(entry.action ?? '') &&
         typeof entry.studentId === 'string' &&
         typeof entry.actorId === 'string' &&
@@ -41,7 +42,9 @@ export function useStudentJournal() {
 
     function mergeEntries(incoming: StudentJournalEntry[]) {
         const byId = new Map(entries.value.map((entry) => [entry.eventId, entry]));
-        for (const entry of incoming) byId.set(entry.eventId, entry);
+        for (const entry of incoming) {
+            byId.set(entry.eventId, entry);
+        }
 
         entries.value = [...byId.values()].sort((a, b) => {
             if (a.eventId === b.eventId) return 0;
@@ -138,7 +141,7 @@ export function useStudentJournal() {
         void refresh();
     });
 
-    onScopeDispose(() => {
+    onUnmounted(() => {
         subscriptions.unsubscribe();
         controller.abort();
     });

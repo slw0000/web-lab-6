@@ -20,7 +20,7 @@ export function heartbeat(wss: WebSocketServer): void {
             awaitingPong.add(socket);
             socket.ping();
         }
-    }, 25000);
+    }, 30000);
 
     timer.unref();
     wss.once("close", () => clearInterval(timer));

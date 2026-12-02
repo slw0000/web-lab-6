@@ -15,7 +15,6 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import web.lab.backend.dto.auth.LoginRequest;
-import web.lab.backend.dto.auth.RefreshRequest;
 import web.lab.backend.dto.auth.RegisterRequest;
 import web.lab.backend.dto.response.AccessTokenResponse;
 import web.lab.backend.dto.response.TokenPairResponse;

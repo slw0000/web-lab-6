@@ -1,7 +1,7 @@
 import { computed, onUnmounted, onMounted, ref, watch } from 'vue';
 import { useUserStore } from '~/stores/user';
 import type { StudentFiltersParams } from '~/types/filterParams';
-import { EMPTY, catchError, defer, exhaustMap, tap } from 'rxjs';
+import { exhaustMap, tap } from 'rxjs';
 import type { Subscription } from 'rxjs';
 import { createStudentRefreshStream } from '~/streams/studentRefresh';
 import type { StudentsPage } from '~/types/student';
@@ -72,23 +72,23 @@ export function useStudentsList() {
             nuxtApp.$studentEvents$.pipe(tap(() => clearStudentCache())),
         )
             .pipe(
-                exhaustMap(() => {
+                exhaustMap(async () => {
                     const query = studentsQuery.value;
                     const previousData = data.value;
 
-                    return defer(async () => {
+                    try {
                         const result = await getStudents(query);
-
                         return { query, previousData, result };
-                    }).pipe(
-                        catchError((error: unknown) => {
-                            console.warn('Не удалось проверить актуальность студентов', error);
-                            return EMPTY;
-                        }),
-                    );
+                    } catch (error: unknown) {
+                        console.warn('Не удалось проверить актуальность студентов', error);
+                        return null;
+                    }
                 }),
             )
-            .subscribe(({ query, previousData, result }) => {
+            .subscribe((check) => {
+                if (check === null) return;
+                const { query, previousData, result } = check;
+
                 if (
                     query !== studentsQuery.value ||
                     previousData !== data.value ||

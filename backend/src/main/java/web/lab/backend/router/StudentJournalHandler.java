@@ -26,7 +26,7 @@ public class StudentJournalHandler {
     public List<StudentEventDTO> getHistory(
             @QueryParam("before") Long before,
             @DefaultValue("20") @QueryParam("limit") int limit) {
-        if (limit < 1 || limit > 100 || (before != null && before < 1)) {
+        if (limit < 1 || (before != null && before < 1)) {
             throw new BadRequestException("Invalid journal pagination");
         }
 

@@ -10,7 +10,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     const ready = new Subject<void>();
 
     const url = new URL('/ws', window.location.href);
-    url.protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    url.protocol = 'ws:';
 
     watch(
         () => (userStore.isAdmin ? userStore.accessToken : null),

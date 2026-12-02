@@ -10,8 +10,6 @@ import jakarta.ws.rs.ext.Provider;
 import web.lab.backend.dto.response.ErrorDetail;
 import web.lab.backend.dto.response.ErrorResponse;
 
-import java.util.List;
-
 @Provider
 public class ValidationMapper implements ExceptionMapper<ConstraintViolationException> {
 
@@ -20,14 +18,12 @@ public class ValidationMapper implements ExceptionMapper<ConstraintViolationExce
         var details = exception.getConstraintViolations().stream()
                 .map(violation -> new ErrorDetail(
                         getFieldName(violation),
-                        violation.getMessage()
-                ))
+                        violation.getMessage()))
                 .toList();
 
         var error = new ErrorResponse(
                 "Ошибка валидации данных",
-                details
-        );
+                details);
 
         return Response.status(422)
                 .type(MediaType.APPLICATION_JSON)

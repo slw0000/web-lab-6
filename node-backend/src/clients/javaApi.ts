@@ -3,25 +3,9 @@ import type {
     StudentImportError,
     StudentImportRow,
 } from "../types/StudentImport.js";
+import { checkStudentImport } from "../validation/studentImport.js";
 
 const javaApi = process.env.JAVA_API_BASE_URL ?? "http://localhost:8080/api/";
-
-function isStudentImportError(value: unknown): value is StudentImportError {
-    return (
-        typeof value === "object" &&
-        value !== null &&
-        "line" in value &&
-        typeof value.line === "number" &&
-        Number.isSafeInteger(value.line) &&
-        value.line >= 2 &&
-        "field" in value &&
-        typeof value.field === "string" &&
-        "code" in value &&
-        typeof value.code === "string" &&
-        "message" in value &&
-        typeof value.message === "string"
-    );
-}
 
 export function getJavaJson(
     path: string,
@@ -82,7 +66,7 @@ export async function validateStudentImport(
         signal: AbortSignal.timeout(10000),
     });
 
-    if (!Array.isArray(result) || !result.every(isStudentImportError)) {
+    if (!Array.isArray(result) || !result.every(checkStudentImport)) {
         throw new HttpError(502, "Invalid student import response from Java");
     }
 
@@ -109,7 +93,7 @@ export async function commitStudentImport(
     if (
         Array.isArray(result) &&
         result.length > 0 &&
-        result.every(isStudentImportError)
+        result.every(checkStudentImport)
     ) {
         return { errors: result };
     }
