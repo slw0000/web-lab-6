@@ -63,6 +63,7 @@ nav a:hover {
 
 .user-menu-actions .buttons {
     width: calc(100% - 0.625rem);
+    text-align: center;
 }
 
 @media (max-width: 1000px) {

@@ -1,9 +1,21 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useUserStore } from '~/stores/user';
 import ErrorMessage from '~/components/ErrorMessage/ErrorMessage.vue';
 
 const userStore = useUserStore();
+const route = useRoute();
+const userMenu = ref<HTMLDetailsElement | null>(null);
+
+watch(
+    () => route.path,
+    () => {
+        if (userMenu.value) {
+            userMenu.value.open = false;
+        }
+    },
+);
+
 const { logout } = useAuthApi();
 const { $resetSessionRestore } = useNuxtApp();
 
@@ -34,7 +46,7 @@ async function submitLogout(): Promise<void> {
     <header class="app-header">
         <NuxtLink to="/students" class="app-title"> Управление студентами </NuxtLink>
 
-        <details v-if="userStore.user" id="user-menu" class="user-menu">
+        <details v-if="userStore.user" id="user-menu" ref="userMenu" class="user-menu">
             <summary>
                 <span aria-hidden="true">👤</span>
                 <span id="menu-username">{{ userStore.user.username }}</span>
@@ -42,6 +54,12 @@ async function submitLogout(): Promise<void> {
 
             <nav class="user-menu-actions" aria-label="Меню пользователя">
                 <NuxtLink to="/profile" class="buttons"> Мой профиль </NuxtLink>
+                <NuxtLink v-if="userStore.isAdmin" to="/admin/journal" class="buttons"
+                    >Журнал действий</NuxtLink
+                >
+                <NuxtLink v-if="userStore.isAdmin" to="/admin/csv" class="buttons"
+                    >Импорт и экспорт CSV</NuxtLink
+                >
                 <button
                     id="logout-button"
                     type="button"
@@ -49,7 +67,7 @@ async function submitLogout(): Promise<void> {
                     :disabled="isLoggingOut"
                     @click="submitLogout"
                 >
-                    {{ isLoggingOut ? 'Выходим…' : 'Выйти' }}
+                    {{ isLoggingOut ? 'Выходим...' : 'Выйти' }}
                 </button>
             </nav>
         </details>
