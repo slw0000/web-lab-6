@@ -44,7 +44,6 @@ export function useStudentImport() {
             if (!controller.signal.aborted) setJob(next);
         } catch (cause: unknown) {
             if (controller.signal.aborted) return;
-
             error.value = cause instanceof Error ? cause.message : 'Ошибка импорта';
             if (cause instanceof FetchError && cause.status === 409) {
                 refreshQueued = true;

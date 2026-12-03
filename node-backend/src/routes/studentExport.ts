@@ -80,10 +80,7 @@ router.get("/student-exports", async (req, res) => {
     } catch (error) {
         controller.abort();
         csv.destroy();
-
-        if (!req.aborted) {
-            console.warn("Student CSV download ended early", error);
-        }
+        console.warn("Student CSV download ended early", error);
     } finally {
         res.off("close", onClose);
     }

@@ -135,12 +135,16 @@ export function parseStudents(file: Buffer) {
     return { rows, errors, total };
 }
 
+const dateTemplate = /^\d{4}-\d{2}-\d{2}$/;
+const intTemplate = /^-?\d+$/;
+const lineBreaksTemplate = /\r\n|\r|\n/g;
+
 function countLineBreaks(raw: string): number {
-    return raw.match(/\r\n|\r|\n/g)?.length ?? 0;
+    return raw.match(lineBreaksTemplate)?.length ?? 0;
 }
 
 function parseInteger(value: string): number | undefined {
-    if (!/^-?\d+$/.test(value)) return undefined;
+    if (!intTemplate.test(value)) return undefined;
 
     const number = Number(value);
     if (number >= -2147483648 && number <= 2147483647) {
@@ -149,7 +153,7 @@ function parseInteger(value: string): number | undefined {
 }
 
 function parseDate(value: string): string | undefined {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+    if (!dateTemplate.test(value)) return undefined;
 
     const date = new Date(`${value}T00:00:00Z`);
     if (

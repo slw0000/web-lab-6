@@ -30,7 +30,7 @@ interface ImportJob {
 
 const jobs = new Map<string, ImportJob>();
 const jobTtl = 30 * 60 * 1000;
-const maxJobs = 32;
+const maxJobs = 1000;
 
 export async function startImport(
     file: Buffer,
